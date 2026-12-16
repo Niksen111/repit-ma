@@ -52,19 +52,40 @@ class AliceTests(
         return reply["response"]["text"].asString()
     }
 
-    private fun pair(name: String, code: String, expected: Int = 200) {
-        mvc.perform(post("/api/alice/link").with(user(name).roles("TEACHER"))
+    private fun pair(teacherId: Long, code: String, expected: Int = 200) {
+        mvc.perform(post("/api/alice/link?teacherId=$teacherId").with(user("admin").roles("ADMIN"))
             .contentType(APPLICATION_JSON).content("""{"code":"$code"}"""))
             .andExpect(status().`is`(expected))
+    }
+
+    @Test
+    fun onlyAdminCanManageTeacherLinks() {
+        val url = "/api/alice/link?teacherId=10"
+        val code = ask().filter(Char::isDigit)
+        for (role in listOf("TEACHER", "STUDENT")) {
+            val caller = user(if (role == "TEACHER") "first" else "Дима77").roles(role)
+            mvc.perform(get(url).with(caller)).andExpect(status().isForbidden)
+            mvc.perform(post(url).with(caller).contentType(APPLICATION_JSON).content("""{"code":"$code"}"""))
+                .andExpect(status().isForbidden)
+            mvc.perform(delete(url).with(caller)).andExpect(status().isForbidden)
+        }
+        val admin = user("admin").roles("ADMIN")
+        mvc.perform(get("/api/alice/link").with(admin)).andExpect(status().isBadRequest)
+        pair(12, code, 404)
+        pair(999, code, 404)
+        pair(10, code)
+        val response = mvc.perform(get(url).with(admin)).andExpect(status().isOk).andReturn().response
+        assertEquals(true, json.readTree(response.contentAsByteArray)["linked"].asBoolean())
+        assertFalse(links.isLinked(11))
     }
 
     @Test
     fun isolationAndDisconnect() {
         val code = ask().filter(Char::isDigit)
         assertEquals(8, code.length)
-        pair("first", code)
-        pair("second", code, 400)
-        pair("second", ask(id = "other").filter(Char::isDigit))
+        pair(10, code)
+        pair(11, code, 400)
+        pair(11, ask(id = "other").filter(Char::isDigit))
         assertEquals("Завтра в 19:30 — Маша.", ask("когда следующее занятие", "other"))
         assertEquals("Завтра уроков нет.", ask("с кем завтра уроки"))
         assertEquals("В четверг, 17 декабря, 1 урок. В 00:00 — Дима77.", ask("какие уроки в четверг"))
@@ -74,8 +95,9 @@ class AliceTests(
         assertContains(ask("а в пятницу"), "15:00 — Дима77")
         lessons.updateTracking(lesson.copy(outcome = LessonOutcome.CANCELLED))
         assertEquals("Ближайших уроков в расписании нет.", ask("следующий урок"))
-        mvc.perform(delete("/api/alice/link").with(user("first").roles("TEACHER"))).andExpect(status().isOk)
+        mvc.perform(delete("/api/alice/link?teacherId=10").with(user("admin").roles("ADMIN"))).andExpect(status().isOk)
         assertContains(ask("сегодня"), "введите код")
+        assertEquals("Завтра в 19:30 — Маша.", ask("следующий урок", "other"))
     }
 
     @Test
@@ -86,12 +108,12 @@ class AliceTests(
         assertContains(ask(id = ""), "Войдите")
         val code = "12345678"
         links.insertCode("expired", code, 0)
-        pair("first", code, 400)
+        pair(10, code, 400)
     }
 
     @Test
     fun pagesAndFailure() {
-        pair("first", ask().filter(Char::isDigit))
+        pair(10, ask().filter(Char::isDigit))
         for (hour in 10..15) {
             lessons.insert(Lesson(courseId = 10, title = "test", description = null, scheduledAt = "2026-12-18T$hour:00"))
         }

@@ -25,7 +25,7 @@ class AuthConfiguration {
                 "/assets/**", "/images/**", "/favicon.png", "/api/public/site", "/error",
             ).permitAll()
                 .requestMatchers("/api/alice/webhook/*").permitAll()
-                .requestMatchers("/api/alice/link").hasAnyRole("TEACHER", "ADMIN")
+                .requestMatchers("/api/alice/link").hasRole("ADMIN")
                 .requestMatchers("/api/auth/register").hasAnyRole("ADMIN", "TEACHER")
                 .anyRequest().authenticated()
         }
