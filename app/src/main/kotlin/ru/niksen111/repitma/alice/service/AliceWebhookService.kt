@@ -52,7 +52,7 @@ class AliceWebhookService(
 
     private fun pairing(identity: String): AliceReply {
         val digits = links.pairingCode(identity).toList().joinToString(", ")
-        return say("В профиле Репит Ма откройте раздел Алиса и введите код: $digits. " +
+        return say("В профиле администратора Репит Ма выберите преподавателя и введите код: $digits. " +
             "Чтобы услышать код ещё раз, скажите повтори.")
     }
 }

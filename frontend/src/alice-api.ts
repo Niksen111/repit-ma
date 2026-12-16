@@ -5,8 +5,8 @@ interface AliceStatus {
   linked: boolean
 }
 
-export async function requestAliceLink(method: 'GET' | 'POST' | 'DELETE', code?: string): Promise<AliceStatus> {
-  const response = await fetch('/api/alice/link', {
+export async function requestAliceLink(teacherId: number, method: 'GET' | 'POST' | 'DELETE', code?: string): Promise<AliceStatus> {
+  const response = await fetch(`/api/alice/link?teacherId=${teacherId}`, {
     method,
     headers: { Authorization: getAuthorization() ?? '', 'Content-Type': 'application/json' },
     body: code === undefined ? undefined : JSON.stringify({ code }),

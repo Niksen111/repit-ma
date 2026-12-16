@@ -39,19 +39,30 @@ class AliceLinkService(
 
     fun owner(identity: String): String? = links.findOwner(identity)
 
-    fun status(username: String) = AliceLinkResponse(settings.enabled, links.isLinked(username))
-
-    @Transactional
-    fun connect(username: String, code: String): AliceLinkResponse {
-        if (!settings.enabled || !CODE_PATTERN.matches(code) || links.connect(username, code, clock.instant().epochSecond) != 1) {
-            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Проверьте код и срок его действия")
+    private fun requireTeacher(teacherId: Long) {
+        if (!links.isTeacher(teacherId)) {
+            throw ResponseStatusException(HttpStatus.NOT_FOUND, "Преподаватель не найден")
         }
-        return status(username)
+    }
+
+    fun status(teacherId: Long): AliceLinkResponse {
+        requireTeacher(teacherId)
+        return AliceLinkResponse(settings.enabled, links.isLinked(teacherId))
     }
 
     @Transactional
-    fun disconnect(username: String): AliceLinkResponse {
-        links.disconnect(username)
-        return status(username)
+    fun connect(teacherId: Long, code: String): AliceLinkResponse {
+        requireTeacher(teacherId)
+        if (!settings.enabled || !CODE_PATTERN.matches(code) || links.connect(teacherId, code, clock.instant().epochSecond) != 1) {
+            throw ResponseStatusException(HttpStatus.BAD_REQUEST, "Проверьте код и срок его действия")
+        }
+        return AliceLinkResponse(settings.enabled, true)
+    }
+
+    @Transactional
+    fun disconnect(teacherId: Long): AliceLinkResponse {
+        requireTeacher(teacherId)
+        links.disconnect(teacherId)
+        return AliceLinkResponse(settings.enabled, false)
     }
 }

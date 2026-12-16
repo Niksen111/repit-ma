@@ -10,7 +10,7 @@
     <delete id="deleteIneligible">
         DELETE FROM alice_links
         WHERE identity_hash = #{identity}
-          AND user_id IN (SELECT id FROM users WHERE role NOT IN ('TEACHER', 'ADMIN'))
+          AND user_id IN (SELECT id FROM users WHERE role != 'TEACHER')
     </delete>
 
     <select id="findCode" resultType="string">
@@ -26,26 +26,26 @@
         SELECT u.username
         FROM alice_links a
         JOIN users u ON a.user_id = u.id
-        WHERE a.identity_hash = #{identity} AND u.role IN ('TEACHER', 'ADMIN')
+        WHERE a.identity_hash = #{identity} AND u.role = 'TEACHER'
+    </select>
+
+    <select id="isTeacher" resultType="boolean">
+        SELECT EXISTS (SELECT 1 FROM users WHERE id = #{teacherId} AND role = 'TEACHER')
     </select>
 
     <select id="isLinked" resultType="boolean">
-        SELECT EXISTS (
-            SELECT 1 FROM alice_links a
-            JOIN users u ON a.user_id = u.id
-            WHERE u.username = #{username}
-        )
+        SELECT EXISTS (SELECT 1 FROM alice_links WHERE user_id = #{teacherId})
     </select>
 
     <update id="connect">
         UPDATE OR IGNORE alice_links
-        SET user_id = (SELECT id FROM users WHERE username = #{username} AND role IN ('TEACHER', 'ADMIN')),
+        SET user_id = #{teacherId},
             code = NULL,
             expires_at = NULL
         WHERE code = #{code} AND expires_at > #{now}
     </update>
 
     <delete id="disconnect">
-        DELETE FROM alice_links WHERE user_id = (SELECT id FROM users WHERE username = #{username})
+        DELETE FROM alice_links WHERE user_id = #{teacherId}
     </delete>
 </mapper>

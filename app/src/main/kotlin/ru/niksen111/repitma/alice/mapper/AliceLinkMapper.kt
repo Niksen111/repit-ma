@@ -15,12 +15,13 @@ interface AliceLinkMapper {
     ): Int
 
     fun findOwner(@Param("identity") identity: String): String?
-    fun isLinked(@Param("username") username: String): Boolean
+    fun isTeacher(@Param("teacherId") teacherId: Long): Boolean
+    fun isLinked(@Param("teacherId") teacherId: Long): Boolean
     fun connect(
-        @Param("username") username: String,
+        @Param("teacherId") teacherId: Long,
         @Param("code") code: String,
         @Param("now") now: Long,
     ): Int
 
-    fun disconnect(@Param("username") username: String): Int
+    fun disconnect(@Param("teacherId") teacherId: Long): Int
 }
