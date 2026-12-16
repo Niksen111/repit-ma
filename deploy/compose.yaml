@@ -6,6 +6,8 @@ services:
       - "127.0.0.1:8080:8080"
     environment:
       REPIT_MA_DATABASE_PATH: /data/repit-ma.db
+      REPIT_MA_ALICE_SKILL_ID: "${REPIT_MA_ALICE_SKILL_ID:-}"
+      REPIT_MA_ALICE_SECRET: "${REPIT_MA_ALICE_SECRET:-}"
       JAVA_TOOL_OPTIONS: "-Xms64m -Xmx192m"
       SERVER_TOMCAT_THREADS_MAX: "20"
       SERVER_TOMCAT_THREADS_MIN_SPARE: "2"

@@ -222,3 +222,15 @@ CREATE TABLE grade_files (
 
 --rollback DROP TABLE grade_files;
 --rollback ALTER TABLE tasks DROP COLUMN completed;
+
+--changeset niksen111:012-alice-links
+CREATE TABLE alice_links (
+    identity_hash TEXT PRIMARY KEY NOT NULL,
+    user_id INTEGER UNIQUE REFERENCES users(id) ON DELETE CASCADE,
+    code TEXT UNIQUE,
+    expires_at INTEGER,
+    CHECK ((user_id IS NULL AND code IS NOT NULL AND expires_at IS NOT NULL)
+        OR (user_id IS NOT NULL AND code IS NULL AND expires_at IS NULL))
+);
+
+--rollback DROP TABLE alice_links;

@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<!DOCTYPE mapper
+    PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+    "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="ru.niksen111.repitma.alice.mapper.AliceLinkMapper">
+    <delete id="deleteExpired">
+        DELETE FROM alice_links WHERE expires_at &lt;= #{now}
+    </delete>
+
+    <delete id="deleteIneligible">
+        DELETE FROM alice_links
+        WHERE identity_hash = #{identity}
+          AND user_id IN (SELECT id FROM users WHERE role NOT IN ('TEACHER', 'ADMIN'))
+    </delete>
+
+    <select id="findCode" resultType="string">
+        SELECT code FROM alice_links WHERE identity_hash = #{identity} AND code IS NOT NULL
+    </select>
+
+    <insert id="insertCode">
+        INSERT OR IGNORE INTO alice_links (identity_hash, code, expires_at)
+        VALUES (#{identity}, #{code}, #{expiresAt})
+    </insert>
+
+    <select id="findOwner" resultType="string">
+        SELECT u.username
+        FROM alice_links a
+        JOIN users u ON a.user_id = u.id
+        WHERE a.identity_hash = #{identity} AND u.role IN ('TEACHER', 'ADMIN')
+    </select>
+
+    <select id="isLinked" resultType="boolean">
+        SELECT EXISTS (
+            SELECT 1 FROM alice_links a
+            JOIN users u ON a.user_id = u.id
+            WHERE u.username = #{username}
+        )
+    </select>
+
+    <update id="connect">
+        UPDATE OR IGNORE alice_links
+        SET user_id = (SELECT id FROM users WHERE username = #{username} AND role IN ('TEACHER', 'ADMIN')),
+            code = NULL,
+            expires_at = NULL
+        WHERE code = #{code} AND expires_at > #{now}
+    </update>
+
+    <delete id="disconnect">
+        DELETE FROM alice_links WHERE user_id = (SELECT id FROM users WHERE username = #{username})
+    </delete>
+</mapper>

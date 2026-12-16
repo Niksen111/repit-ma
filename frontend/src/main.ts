@@ -1,4 +1,5 @@
 import './styles.css'
+import { setupAlice } from './alice.ts'
 import './about.css'
 import './easter-eggs.css'
 import { mountEasterEggs } from './easter-eggs.ts'
@@ -105,7 +106,10 @@ function renderAccount(profile: Profile, saved = false): void {
   const contact = contactDetails(profile)
   const contactLabel = contact.type === 'telegram' ? 'Telegram' : 'ВКонтакте'
   app.innerHTML = `${header(profile)}<main><section class="account"><p class="eyebrow">Профиль</p><h1>${escapeHtml(profile.username)}</h1>${saved ? '<p class="status success account-message">Профиль сохранён!</p>' : ''}<dl><div><dt>Логин</dt><dd>${escapeHtml(profile.username)}</dd></div><div><dt>Роль</dt><dd>${roleNames[profile.role]}</dd></div><div><dt>Имя</dt><dd>${displayValue(profile.name)}</dd></div><div><dt>${contactLabel}</dt><dd>${displayValue(contact.value)}</dd></div><div><dt>Город</dt><dd>${displayValue(profile.city)}</dd></div><div><dt>Класс</dt><dd>${profile.grade ? `${profile.grade} класс` : '<span class="empty-value">Не указано</span>'}</dd></div></dl><button id="edit-profile" class="primary-button account-action" type="button">Редактировать</button><section class="danger-zone"><h2>Удаление данных</h2><p>Здесь можно будет отправить оператору запрос на удаление персональных данных.</p><button id="deletion-request" class="danger-button" type="button">Запрос на удаление данных</button><p id="deletion-message" class="status" role="status"></p></section></section></main>${footer()}`
-  if (profile.role !== 'STUDENT') document.querySelector('.account dl')?.lastElementChild?.remove()
+  if (profile.role !== 'STUDENT') {
+    document.querySelector('.account dl')?.lastElementChild?.remove()
+    void setupAlice(document.querySelector('.account .danger-zone')!)
+  }
   bindHeader()
   document.querySelector('#edit-profile')!.addEventListener('click', () => renderAccountEditor(profile))
   document.querySelector('#deletion-request')!.addEventListener('click', () => {
